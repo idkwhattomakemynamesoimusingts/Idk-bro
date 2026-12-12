@@ -3,509 +3,502 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PRIMAL VR V4</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CRYSTAL RUSH 3D</title>
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#111;overflow:hidden}
-#help{
-position:fixed;top:10px;left:10px;z-index:5;
-background:#101827dd;color:white;padding:12px;
-border-radius:10px;font-size:13px;line-height:1.6
+body{margin:0;overflow:hidden;font-family:Arial;background:#101629;color:white}
+#hud{
+position:fixed;top:12px;left:12px;z-index:10;
+background:#101629dd;padding:13px 18px;
+border:1px solid #6579a8;border-radius:13px;
+pointer-events:none;
 }
-#enter{
-position:fixed;bottom:15px;right:15px;z-index:10;
-padding:14px 20px;background:#168c55;color:white;
-border:0;border-radius:10px;font-weight:bold
+#hud h2{margin:0 0 7px;color:#80eaff;font-size:19px}
+.stat{font-size:15px;margin:4px 0}
+#message{
+position:fixed;top:38%;width:100%;text-align:center;
+font-size:35px;font-weight:bold;color:#fff;
+text-shadow:0 3px 15px #000;z-index:12;
+pointer-events:none;
 }
+#start{
+position:fixed;inset:0;z-index:20;
+background:#101629ee;display:flex;
+align-items:center;justify-content:center;
+flex-direction:column;text-align:center;padding:25px;
+}
+#start h1{font-size:45px;color:#75eaff;margin:0 0 8px}
+#start p{max-width:350px;line-height:1.6;color:#cbd7ed}
+button{border:0;border-radius:12px;padding:14px 24px;
+font-size:17px;font-weight:bold;background:#18a7bd;color:white}
+#touch{
+position:fixed;bottom:15px;left:15px;right:15px;
+z-index:11;display:none;justify-content:space-between;
+pointer-events:none;
+}
+.pad{display:grid;grid-template-columns:55px 55px 55px;
+grid-template-rows:55px 55px;gap:5px;pointer-events:auto}
+.pad button,#jump{padding:0;background:#263d66dd;
+border:1px solid #80dfff;color:white;touch-action:none}
+.pad .up{grid-column:2}
+.pad .left{grid-column:1;grid-row:2}
+.pad .down{grid-column:2;grid-row:2}
+.pad .right{grid-column:3;grid-row:2}
+#jump{width:75px;height:75px;border-radius:50%;align-self:end}
+@media(pointer:coarse){#touch{display:flex}}
 </style>
 </head>
 <body>
 
-<div id="help">
-<b>PRIMAL VR V4</b><br>
-Left X: Mod menu<br>
-Grip + push: Gorilla movement<br>
-Left joystick: Move<br>
-Right joystick: Turn<br>
-Right A: Jump<br>
-Right trigger: Select menu
+<div id="hud">
+<h2>💎 CRYSTAL RUSH</h2>
+<div class="stat">Score: <span id="score">0</span></div>
+<div class="stat">Crystals: <span id="crystals">0</span></div>
+<div class="stat">Best: <span id="best">0</span></div>
+<div class="stat">Level: <span id="level">1</span></div>
 </div>
-<button id="enter">ENTER VR</button>
+
+<div id="message"></div>
+
+<div id="start">
+<h1>💎 CRYSTAL RUSH</h1>
+<p>Explore a floating island, collect glowing crystals and dodge the moving obstacles. How high can you score?</p>
+<p><b>WASD / ARROWS</b> to move<br>
+<b>SPACE</b> to jump<br>
+Quest: Left joystick to move, A to jump.</p>
+<button id="play">PLAY GAME</button>
+</div>
+
+<div id="touch">
+<div class="pad">
+<button class="up" data-key="w">▲</button>
+<button class="left" data-key="a">◀</button>
+<button class="down" data-key="s">▼</button>
+<button class="right" data-key="d">▶</button>
+</div>
+<button id="jump">JUMP</button>
+</div>
 
 <a-scene
-background="color:#87c9e9"
 renderer="antialias:true;colorManagement:true"
-vr-mode-ui="enabled:true">
+vr-mode-ui="enabled:true"
+background="color:#91c9f4">
 
-<a-sky id="sky" color="#87c9e9"></a-sky>
+<a-sky color="#91c9f4"></a-sky>
 
-<!-- MULTICOLOR GROUND -->
-<a-entity id="ground"></a-entity>
+<a-entity light="type:ambient;intensity:1.1"></a-entity>
+<a-entity light="type:directional;intensity:1.5"
+position="-5 10 5"></a-entity>
 
-<a-entity light="type:ambient;intensity:.8"></a-entity>
-<a-entity light="type:directional;intensity:1.1"
-position="-5 12 5"></a-entity>
+<!-- FLOATING ISLAND -->
+<a-cylinder position="0 -1 0"
+radius="19" height="2"
+color="#354e70"></a-cylinder>
 
-<a-entity id="forest"></a-entity>
-<a-entity id="objects"></a-entity>
+<a-cylinder position="0 .02 0"
+radius="19" height=".25"
+color="#62a84e"></a-cylinder>
+
+<a-cylinder position="0 -.5 0"
+radius="16" height=".6"
+color="#477c42"></a-cylinder>
+
+<!-- DECORATIONS -->
+<a-entity id="decor"></a-entity>
+<a-entity id="crystalGroup"></a-entity>
+<a-entity id="obstacleGroup"></a-entity>
 
 <!-- PLAYER -->
-<a-entity id="rig" position="0 0 0">
-
-<a-camera id="camera"
-position="0 1.6 0"
-look-controls="pointerLockEnabled:false"
-wasd-controls-enabled="false">
-</a-camera>
-
-<a-entity id="leftHand"
-hand-controls="hand:left;handModelStyle:highPoly;handColor:#d5a17d">
+<a-entity id="player" position="0 0 0">
+<a-sphere id="body" position="0 .55 0"
+radius=".45" color="#24c9e9"
+material="metalness:.4;roughness:.25"></a-sphere>
+<a-sphere position="-.16 .7 -.36"
+radius=".055" color="white"></a-sphere>
+<a-sphere position=".16 .7 -.36"
+radius=".055" color="white"></a-sphere>
+<a-sphere position="-.16 .7 -.405"
+radius=".025" color="#14233d"></a-sphere>
+<a-sphere position=".16 .7 -.405"
+radius=".025" color="#14233d"></a-sphere>
+<a-camera id="camera" position="0 3.2 7"
+look-controls="enabled:false"
+wasd-controls="enabled:false"
+rotation="-18 0 0"></a-camera>
 </a-entity>
 
-<a-entity id="rightHand"
-hand-controls="hand:right;handModelStyle:highPoly;handColor:#d5a17d"
-raycaster="objects:.menuButton;far:4;interval:30"
-line="color:#35ddff;opacity:.8">
-</a-entity>
-
-<!-- 3D MOD MENU -->
-<a-entity id="menu" visible="false"
-position="0 -.05 -1.2">
-
-<a-plane width="1.55" height="1.85"
-color="#101a2c" material="opacity:.97"></a-plane>
-
-<a-text value="PRIMAL MOD MENU"
-position="-.68 .83 .02"
-color="#62e5ff" width="1.7"></a-text>
-
-<a-text value="Point + pull trigger"
-position="-.68 .70 .02"
-color="white" width="1.3"></a-text>
-
-<a-entity id="menuButtons"></a-entity>
-</a-entity>
-
-</a-entity>
 </a-scene>
 
 <script>
 const scene=document.querySelector('a-scene');
-const rig=document.querySelector('#rig');
+const player=document.querySelector('#player');
 const camera=document.querySelector('#camera');
-const left=document.querySelector('#leftHand');
-const right=document.querySelector('#rightHand');
-const menu=document.querySelector('#menu');
-const menuButtons=document.querySelector('#menuButtons');
-const forest=document.querySelector('#forest');
-const ground=document.querySelector('#ground');
+const crystalGroup=document.querySelector('#crystalGroup');
+const obstacleGroup=document.querySelector('#obstacleGroup');
+const decor=document.querySelector('#decor');
 
-// MOD SETTINGS
-const mods={
-speed:false,jump:false,fly:false,gravity:false,
-climb:false,dash:false,moon:false,giant:false,
-tiny:false,rainbow:false,night:false,fog:false,
-bounce:false,slow:false,teleport:false
-};
+const scoreUI=document.querySelector('#score');
+const crystalsUI=document.querySelector('#crystals');
+const bestUI=document.querySelector('#best');
+const levelUI=document.querySelector('#level');
+const message=document.querySelector('#message');
 
-const names={
-speed:'Speed Boost',jump:'Super Jump',fly:'Flight',
-gravity:'Low Gravity',climb:'Super Climb',dash:'Dash',
-moon:'Moon Jump',giant:'Giant Mode',tiny:'Tiny Mode',
-rainbow:'Rainbow Hands',night:'Night Mode',
-fog:'Fog Mode',bounce:'Bouncy World',
-slow:'Slow Motion',teleport:'Teleport'
-};
+let score=0;
+let collected=0;
+let best=Number(localStorage.getItem('crystalBest')||0);
+let level=1;
+let playing=false;
+let gameOver=false;
+
+bestUI.textContent=best;
 
 let velocity=new THREE.Vector3();
-let previousLeft=new THREE.Vector3();
-let previousRight=new THREE.Vector3();
-let handsReady=false;
-let menuOpen=false;
-let lastTime=0;
-let rainbowTime=0;
-let lastX=false;
-let lastJump=false;
-let lastTrigger=false;
-let lastDash=false;
-let lastTeleport=false;
-let lastTurn=0;
 let keys={};
+let lastTime=0;
+let jumpReady=true;
+let crystalObjects=[];
+let obstacleObjects=[];
+let crystalTimer=0;
+let obstacleTimer=0;
+let gameTime=0;
 
-// MULTICOLORED CHECKERBOARD
-const groundColors=[
-'#32834b','#65a84b','#b2a45c',
-'#477e91','#376b3b','#8cbd65'
-];
+const playerPosition=player.object3D.position;
 
-for(let x=-10;x<10;x++){
-for(let z=-10;z<10;z++){
-let tile=document.createElement('a-plane');
-tile.setAttribute('rotation','-90 0 0');
-tile.setAttribute('position',`${x*10} -.075 ${z*10}`);
-tile.setAttribute('width','9.95');
-tile.setAttribute('height','9.95');
-tile.setAttribute('color',
-groundColors[Math.abs(x*3+z*5)%groundColors.length]);
-ground.appendChild(tile);
-}
+function random(min,max){
+return Math.random()*(max-min)+min;
 }
 
-// FOREST
-const treePositions=[];
-
-function makeTree(x,z,s=1){
-treePositions.push({x,z,r:.55*s,h:4*s});
-
-let tree=document.createElement('a-entity');
-tree.setAttribute('position',`${x} 0 ${z}`);
-
+// DECORATIVE TREES
+function makeTree(x,z){
 let trunk=document.createElement('a-cylinder');
-trunk.setAttribute('position',`0 ${2*s} 0`);
-trunk.setAttribute('height',4*s);
-trunk.setAttribute('radius',.38*s);
-trunk.setAttribute('color','#68452c');
-tree.appendChild(trunk);
+trunk.setAttribute('position',`${x} .9 ${z}`);
+trunk.setAttribute('height',1.8);
+trunk.setAttribute('radius',.18);
+trunk.setAttribute('color','#79502e');
+decor.appendChild(trunk);
 
-for(let i=0;i<3;i++){
-let leaf=document.createElement('a-cone');
-leaf.setAttribute('position',`0 ${(3.5+i*1.1)*s} 0`);
-leaf.setAttribute('radius-bottom',(1.7-i*.4)*s);
-leaf.setAttribute('radius-top','.05');
-leaf.setAttribute('height',2.5*s);
-leaf.setAttribute('color',
-i%2?'#236a35':'#358044');
-tree.appendChild(leaf);
+let leaves=document.createElement('a-cone');
+leaves.setAttribute('position',`${x} 2.1 ${z}`);
+leaves.setAttribute('radius-bottom',1);
+leaves.setAttribute('height',1.8);
+leaves.setAttribute('color','#288b54');
+decor.appendChild(leaves);
 }
 
-forest.appendChild(tree);
+for(let i=0;i<22;i++){
+let angle=i/22*Math.PI*2;
+let radius=random(10,16);
+makeTree(Math.cos(angle)*radius,Math.sin(angle)*radius);
 }
 
-for(let x=-35;x<=35;x+=7){
-for(let z=-35;z<=35;z+=7){
-if(Math.abs(x)+Math.abs(z)>12){
-makeTree(x+(Math.random()-.5)*2,
-z+(Math.random()-.5)*2,
-.8+Math.random()*.6);
-}
-}
-}
+// CRYSTAL CREATION
+function spawnCrystal(){
+let angle=random(0,Math.PI*2);
+let radius=random(2,15);
 
-// CREATE MOD MENU BUTTONS
-Object.keys(mods).forEach((key,i)=>{
-let col=i%2;
-let row=Math.floor(i/2);
+let x=Math.cos(angle)*radius;
+let z=Math.sin(angle)*radius;
 
-let b=document.createElement('a-entity');
-b.classList.add('menuButton');
+let crystal=document.createElement('a-octahedron');
+crystal.setAttribute('radius',.38);
+crystal.setAttribute('color',
+['#36eaff','#e75cff','#ffe75b','#6dffbd'][Math.floor(random(0,4))]);
+crystal.setAttribute('material',
+'emissive:#36bfff;emissiveIntensity:.8;metalness:.4;roughness:.2');
+crystal.setAttribute('position',`${x} .8 ${z}`);
 
-b.setAttribute('geometry',
-'primitive:plane;width:.70;height:.18');
-b.setAttribute('material',
-'color:#293b52;shader:flat');
+crystal.dataset.baseY='.8';
+crystalGroup.appendChild(crystal);
 
-b.setAttribute('position',
-`${col*.73-.37} ${.52-row*.22} .03`);
-
-b.setAttribute('text',{
-value:names[key]+'\nOFF',
-align:'center',
-color:'white',
-width:1.65,
-wrapCount:18
+crystalObjects.push({
+el:crystal,x,z,
+phase:random(0,6),
+alive:true
 });
+}
 
-b.dataset.mod=key;
-b.addEventListener('click',()=>toggleMod(key,b));
+// OBSTACLES
+function spawnObstacle(){
+let angle=random(0,Math.PI*2);
+let radius=random(5,14);
+let x=Math.cos(angle)*radius;
+let z=Math.sin(angle)*radius;
 
-menuButtons.appendChild(b);
+let obstacle=document.createElement('a-box');
+obstacle.setAttribute('position',`${x} .7 ${z}`);
+obstacle.setAttribute('width','1.4');
+obstacle.setAttribute('height','1.4');
+obstacle.setAttribute('depth','1.4');
+obstacle.setAttribute('color','#ec536c');
+obstacle.setAttribute('material',
+'metalness:.3;roughness:.3');
+obstacleGroup.appendChild(obstacle);
+
+obstacleObjects.push({
+el:obstacle,x,z,
+phase:random(0,6),
+alive:true
 });
-
-function updateButton(b){
-let key=b.dataset.mod;
-b.setAttribute('text','value',
-names[key]+'\n'+(mods[key]?'ON':'OFF'));
-b.setAttribute('material','color',
-mods[key]?'#168c55':'#293b52');
 }
 
-function updateMenu(){
-document.querySelectorAll('.menuButton')
-.forEach(updateButton);
-}
+// INITIAL CRYSTALS AND OBSTACLES
+for(let i=0;i<20;i++)spawnCrystal();
+for(let i=0;i<5;i++)spawnObstacle();
 
-function toggleMod(key,b){
-mods[key]=!mods[key];
-updateButton(b);
-applyMods();
-}
-
-function applyMods(){
-document.querySelector('#sky').setAttribute(
-'color',mods.night?'#10172d':'#87c9e9');
-
-scene.setAttribute('fog',mods.fog?
-'type:linear;near:3;far:20':'type:none');
-
-rig.object3D.scale.setScalar(
-mods.giant?1.8:mods.tiny?.55:1);
-}
-
-function resetMods(){
-Object.keys(mods).forEach(k=>mods[k]=false);
-velocity.set(0,0,0);
-updateMenu();
-applyMods();
-}
-
-// CONTROLLER INPUT
-function buttons(hand){
-let session=scene.renderer?.xr?.getSession();
-if(!session)return null;
-
-for(let source of session.inputSources){
-if(source.handedness===hand&&source.gamepad)
-return source.gamepad;
-}
-return null;
-}
-
-function setMenu(v){
-menuOpen=v;
-menu.setAttribute('visible',v);
-}
-
-function selectMenu(){
-if(!menuOpen)return;
-let hits=right.components.raycaster?.intersections;
-if(!hits||!hits.length)return;
-let button=hits[0].object.el.closest('.menuButton');
-if(button)button.emit('click');
-}
-
-// HAND POSITION
-function handLocal(hand){
-let p=new THREE.Vector3();
-hand.object3D.getWorldPosition(p);
-return p.sub(rig.object3D.position);
-}
-
-// GORILLA MOVEMENT
-function handMovement(){
-let l=handLocal(left);
-let r=handLocal(right);
-
-if(!handsReady){
-previousLeft.copy(l);
-previousRight.copy(r);
-handsReady=true;
-return;
-}
-
-let lb=buttons('left');
-let rb=buttons('right');
-
-let leftGrip=!!(lb&&lb.buttons[1]?.pressed);
-let rightGrip=!!(rb&&rb.buttons[1]?.pressed);
-
-let push=new THREE.Vector3();
-
-if(leftGrip)push.add(previousLeft.clone().sub(l));
-if(rightGrip)push.add(previousRight.clone().sub(r));
-
-if(!mods.climb){
-if(l.y>1.15&&r.y>1.15)push.set(0,0,0);
-}
-
-push.multiplyScalar(mods.speed?2.5:1.5);
-
-if(push.length()>.75)push.setLength(.75);
-
-rig.object3D.position.add(push);
-
-previousLeft.copy(l);
-previousRight.copy(r);
-}
-
-// PHYSICS
-function physics(dt){
-let lb=buttons('left');
-let rb=buttons('right');
-
-// LEFT X MENU
-let x=!!(lb&&lb.buttons[4]?.pressed);
-if(x&&!lastX)setMenu(!menuOpen);
-lastX=x;
-
-// RIGHT A JUMP
-let jump=!!(rb&&rb.buttons[4]?.pressed);
-if(jump&&!lastJump&&rig.object3D.position.y<=.015){
-velocity.y=mods.jump||mods.moon?11:6;
-}
-lastJump=jump;
-
-// RIGHT TRIGGER MENU
-let trigger=!!(rb&&rb.buttons[0]?.pressed);
-if(trigger&&!lastTrigger)selectMenu();
-lastTrigger=trigger;
-
-// LEFT JOYSTICK MOVEMENT
-if(lb&&lb.axes){
-let xAxis=lb.axes[2]??lb.axes[0]??0;
-let yAxis=lb.axes[3]??lb.axes[1]??0;
-
-let direction=new THREE.Vector3(xAxis,0,yAxis);
-
-if(direction.length()>.12){
-direction.applyAxisAngle(
-new THREE.Vector3(0,1,0),
-camera.object3D.rotation.y);
-
-rig.object3D.position.addScaledVector(
-direction,(mods.speed?11:5)*dt);
-}
-}
-
-// RIGHT JOYSTICK TURNING
-if(rb&&rb.axes){
-let turn=rb.axes[2]??0;
-
-if(Math.abs(turn)>.7&&performance.now()-lastTurn>180){
-rig.object3D.rotation.y-=Math.sign(turn)*.35;
-lastTurn=performance.now();
-}
-}
-
-// HAND PUSHING
-if(!menuOpen)handMovement();
-
-// GRAVITY
-let gravity=9.8;
-if(mods.gravity)gravity=2.5;
-if(mods.moon)gravity=1.3;
-
-if(mods.fly&&rb&&rb.buttons[0]?.pressed){
-velocity.y=5;
-}else{
-velocity.y-=gravity*dt;
-}
-
-// BOUNCE
-if(mods.bounce&&rig.object3D.position.y<=.02&&velocity.y<0)
-velocity.y=8;
-
-// FRICTION
-velocity.x*=Math.pow(.94,dt*60);
-velocity.z*=Math.pow(.94,dt*60);
-velocity.y*=Math.pow(.999,dt*60);
-
-velocity.clampLength(0,mods.speed?16:10);
-
-rig.object3D.position.addScaledVector(velocity,dt);
-
-// GROUND COLLISION
-if(rig.object3D.position.y<0){
-rig.object3D.position.y=0;
-if(velocity.y<0)velocity.y=0;
-}
-
-if(rig.object3D.position.y>40){
-rig.object3D.position.y=40;
-velocity.y=0;
-}
-
-// DASH
-let dash=!!(rb&&rb.buttons[3]?.pressed);
-
-if(dash&&!lastDash&&mods.dash){
-let dir=new THREE.Vector3();
-camera.object3D.getWorldDirection(dir);
-dir.y=0;
-velocity.add(dir.multiplyScalar(8));
-}
-lastDash=dash;
-
-// TELEPORT
-if(trigger&&!lastTeleport&&mods.teleport&&!menuOpen){
-let dir=new THREE.Vector3();
-camera.object3D.getWorldDirection(dir);
-dir.y=0;
-rig.object3D.position.add(dir.multiplyScalar(5));
-}
-lastTeleport=trigger;
-}
-
-// DESKTOP CONTROLS
-function desktop(dt){
-if(scene.is('vr-mode'))return;
-
-let dir=new THREE.Vector3();
-
-if(keys.w)dir.z-=1;
-if(keys.s)dir.z+=1;
-if(keys.a)dir.x-=1;
-if(keys.d)dir.x+=1;
-
-dir.normalize().applyAxisAngle(
-new THREE.Vector3(0,1,0),
-camera.object3D.rotation.y);
-
-rig.object3D.position.addScaledVector(dir,5*dt);
-
-if(keys[' ']&&rig.object3D.position.y<=.01)
-velocity.y=6;
-
-velocity.y-=9.8*dt;
-rig.object3D.position.y+=velocity.y*dt;
-
-if(rig.object3D.position.y<0){
-rig.object3D.position.y=0;
-velocity.y=0;
-}
-}
-
+// INPUT
 document.addEventListener('keydown',e=>{
 keys[e.key.toLowerCase()]=true;
+if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))
+e.preventDefault();
 });
 
 document.addEventListener('keyup',e=>{
 keys[e.key.toLowerCase()]=false;
 });
 
-// EFFECTS
-function effects(dt){
-if(mods.rainbow){
-rainbowTime+=dt;
-let color=new THREE.Color().setHSL(
-(rainbowTime*.3)%1,.9,.6);
-let hex='#'+color.getHexString();
+document.querySelectorAll('[data-key]').forEach(btn=>{
+let key=btn.dataset.key;
+btn.addEventListener('pointerdown',e=>{
+e.preventDefault();keys[key]=true;
+});
+['pointerup','pointerleave','pointercancel'].forEach(event=>{
+btn.addEventListener(event,()=>keys[key]=false);
+});
+});
 
-left.setAttribute('hand-controls','handColor',hex);
-right.setAttribute('hand-controls','handColor',hex);
+let jumpPressed=false;
+const jumpButton=document.querySelector('#jump');
+jumpButton.addEventListener('pointerdown',e=>{
+e.preventDefault();jumpPressed=true;
+});
+['pointerup','pointerleave','pointercancel'].forEach(event=>{
+jumpButton.addEventListener(event,()=>jumpPressed=false);
+});
+
+function controllerInput(){
+let session=scene.renderer?.xr?.getSession();
+if(!session)return null;
+
+for(let source of session.inputSources){
+if(source.handedness==='left'&&source.gamepad)
+return source.gamepad;
+}
+return null;
 }
 
-left.object3D.visible=!mods.invisible;
-right.object3D.visible=!mods.invisible;
+// MOVEMENT
+function movement(dt){
+let direction=new THREE.Vector3();
+
+if(keys.w||keys.arrowup)direction.z-=1;
+if(keys.s||keys.arrowdown)direction.z+=1;
+if(keys.a||keys.arrowleft)direction.x-=1;
+if(keys.d||keys.arrowright)direction.x+=1;
+
+let gp=controllerInput();
+
+if(gp&&scene.is('vr-mode')){
+let x=gp.axes[2]??gp.axes[0]??0;
+let y=gp.axes[3]??gp.axes[1]??0;
+if(Math.abs(x)>.12)direction.x=x;
+if(Math.abs(y)>.12)direction.z=y;
 }
 
-// MAIN LOOP
+direction.normalize();
+
+let speed=8+level*.25;
+playerPosition.x+=direction.x*speed*dt;
+playerPosition.z+=direction.z*speed*dt;
+
+// Keep player on the island
+let distance=Math.sqrt(
+playerPosition.x**2+playerPosition.z**2);
+
+if(distance>17){
+playerPosition.x*=17/distance;
+playerPosition.z*=17/distance;
+}
+
+// Jump
+let jump=keys[' ']||jumpPressed||
+(gp&&gp.buttons[4]?.pressed);
+
+if(jump&&jumpReady){
+velocity.y=9;
+jumpReady=false;
+}
+
+if(!jump)jumpReady=true;
+
+// Gravity
+velocity.y-=22*dt;
+playerPosition.y+=velocity.y*dt;
+
+if(playerPosition.y<0){
+playerPosition.y=0;
+velocity.y=0;
+}
+
+// Body bounce
+let body=document.querySelector('#body');
+body.object3D.scale.y=1+Math.sin(gameTime*10)*.035;
+}
+
+// CAMERA
+function updateCamera(dt){
+if(scene.is('vr-mode'))return;
+
+let target=new THREE.Vector3(
+playerPosition.x,
+playerPosition.y+4,
+playerPosition.z+8
+);
+
+let current=new THREE.Vector3();
+camera.object3D.getWorldPosition(current);
+
+let desired=new THREE.Vector3(
+target.x,target.y,target.z
+);
+
+let alpha=1-Math.pow(.001,dt);
+camera.object3D.position.lerp(desired,alpha);
+
+camera.object3D.lookAt(
+playerPosition.x,
+playerPosition.y+.5,
+playerPosition.z
+);
+}
+
+// COLLISION
+function distanceTo(x,z){
+return Math.sqrt(
+(playerPosition.x-x)**2+
+(playerPosition.z-z)**2
+);
+}
+
+function collectCrystals(){
+crystalObjects.forEach(c=>{
+if(!c.alive)return;
+
+if(distanceTo(c.x,c.z)<1.05 &&
+Math.abs(playerPosition.y)<2){
+c.alive=false;
+c.el.parentNode.removeChild(c.el);
+
+score+=10;
+collected++;
+scoreUI.textContent=score;
+crystalsUI.textContent=collected;
+
+if(score>best){
+best=score;
+bestUI.textContent=best;
+localStorage.setItem('crystalBest',best);
+}
+
+if(score>=level*100){
+level++;
+levelUI.textContent=level;
+message.textContent='LEVEL '+level+'!';
+setTimeout(()=>message.textContent='',1200);
+}
+}
+});
+}
+
+function checkObstacles(){
+obstacleObjects.forEach(o=>{
+if(!o.alive)return;
+
+if(distanceTo(o.x,o.z)<1.25 &&
+Math.abs(playerPosition.y)<1.7){
+gameOver=true;
+playing=false;
+message.textContent='GAME OVER!';
+document.querySelector('#start').style.display='flex';
+document.querySelector('#start h1').textContent='GAME OVER!';
+document.querySelector('#start p').innerHTML=
+'Score: '+score+'<br>Crystals collected: '+collected;
+document.querySelector('#play').textContent='PLAY AGAIN';
+}
+});
+}
+
+// MAIN GAME LOOP
 function animate(t){
-let dt=Math.min((t-lastTime)/1000,.035)||.016;
+let dt=Math.min((t-lastTime)/1000,.04)||.016;
 lastTime=t;
 
-physics(dt);
-desktop(dt);
-effects(dt);
+if(playing&&!gameOver){
+gameTime+=dt;
 
-requestAnimationFrame(animate);
+movement(dt);
+updateCamera(dt);
+collectCrystals();
+checkObstacles();
+
+crystalObjects.forEach(c=>{
+if(!c.alive)return;
+c.phase+=dt*2;
+c.el.object3D.rotation.y+=dt*1.5;
+c.el.object3D.position.y=.8+Math.sin(c.phase)*.2;
+});
+
+obstacleObjects.forEach(o=>{
+if(!o.alive)return;
+o.phase+=dt*1.7;
+o.el.object3D.rotation.y+=dt*1.3;
+o.el.object3D.position.y=.7+Math.sin(o.phase)*.5;
+});
+
+// Respawn crystals and obstacles
+crystalTimer+=dt;
+obstacleTimer+=dt;
+
+if(crystalTimer>1.5&&crystalObjects.filter(c=>c.alive).length<18){
+spawnCrystal();crystalTimer=0;
+}
+
+if(obstacleTimer>7&&obstacleObjects.filter(o=>o.alive).length<8){
+spawnObstacle();obstacleTimer=0;
+}
 }
 
 requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
 
-document.querySelector('#enter').onclick=()=>{
-scene.enterVR();
+// START / RESTART
+document.querySelector('#play').onclick=()=>{
+score=0;
+collected=0;
+level=1;
+gameTime=0;
+velocity.set(0,0,0);
+playerPosition.set(0,0,0);
+gameOver=false;
+playing=true;
+
+scoreUI.textContent=0;
+crystalsUI.textContent=0;
+levelUI.textContent=1;
+
+message.textContent='';
+document.querySelector('#start').style.display='none';
+
+// Remove old items
+crystalObjects.forEach(c=>c.el.remove());
+obstacleObjects.forEach(o=>o.el.remove());
+crystalObjects=[];
+obstacleObjects=[];
+
+for(let i=0;i<20;i++)spawnCrystal();
+for(let i=0;i<5;i++)spawnObstacle();
 };
 
 </script>
