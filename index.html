@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIMAL VR V1</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#111;color:white;overflow:hidden}
+#menu{
+position:fixed;top:12px;left:12px;z-index:10;
+width:290px;max-height:85vh;overflow-y:auto;
+background:#151923ee;border:2px solid #536b83;
+border-radius:15px;padding:13px;
+}
+#menu h2{margin:0 0 8px;color:#8ce6ff}
+#menu button{
+width:100%;padding:11px;margin:4px 0;
+border:1px solid #46556b;border-radius:8px;
+background:#293447;color:white;font-weight:bold;
+}
+#menu button.active{background:#16834e;border-color:#55e69b}
+#menu button:active{background:#506d91}
+.category{color:#8ce6ff;font-size:12px;margin-top:12px;font-weight:bold}
+#status{font-size:12px;color:#a9c5d8;margin:8px 0}
+#hide{background:#70444b!important}
+#enter{
+position:fixed;bottom:15px;right:15px;z-index:20;
+padding:14px 20px;background:#16834e;color:white;
+border:0;border-radius:10px;font-weight:bold
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+<h2>⚡ PRIMAL MOD MENU</h2>
+<div id="status">PRIMAL VR V1 | Sandbox</div>
+<button id="hide">Hide Menu</button>
+
+<div class="category">MOVEMENT</div>
+<button data-mod="speed">Speed Boost: OFF</button>
+<button data-mod="jump">Super Jump: OFF</button>
+<button data-mod="fly">Flight: OFF</button>
+<button data-mod="gravity">Low Gravity: OFF</button>
+<button data-mod="climb">Super Climb: OFF</button>
+<button data-mod="dash">Dash: OFF</button>
+<button data-mod="moon">Moon Jump: OFF</button>
+
+<div class="category">PLAYER</div>
+<button data-mod="giant">Giant Mode: OFF</button>
+<button data-mod="tiny">Tiny Mode: OFF</button>
+<button data-mod="rainbow">Rainbow Hands: OFF</button>
+<button data-mod="trail">Hand Trails: OFF</button>
+<button data-mod="invisible">Invisible Hands: OFF</button>
+
+<div class="category">WORLD</div>
+<button data-mod="night">Night Mode: OFF</button>
+<button data-mod="fog">Fog: OFF</button>
+<button data-mod="bounce">Bouncy World: OFF</button>
+<button data-mod="slow">Slow Motion: OFF</button>
+
+<div class="category">TOOLS</div>
+<button data-mod="teleport">Teleport: OFF</button>
+<button data-mod="hammer">Spawn Hammer</button>
+<button data-mod="ball">Spawn Ball</button>
+<button data-mod="reset">Reset All Mods</button>
+</div>
+
+<button id="enter">ENTER VR</button>
+
+<a-scene renderer="antialias:true;colorManagement:true"
+         background="color:#87c9e9"
+         physics="gravity:-9.8"
+         vr-mode-ui="enabled:true">
+
+<a-assets>
+<a-mixin id="wood" material="color:#67452a;roughness:1"></a-mixin>
+</a-assets>
+
+<a-sky id="sky" color="#87c9e9"></a-sky>
+<a-plane rotation="-90 0 0" width="200" height="200"
+color="#427b38" material="roughness:1"></a-plane>
+
+<a-entity light="type:ambient;intensity:0.8"></a-entity>
+<a-entity light="type:directional;intensity:1.1"
+position="-5 10 5"></a-entity>
+
+<!-- Forest -->
+<a-entity id="forest"></a-entity>
+
+<!-- Player -->
+<a-entity id="rig" position="0 1.6 0">
+<a-camera id="camera" wasd-controls-enabled="false"
+look-controls="pointerLockEnabled:false">
+<a-cursor visible="false"></a-cursor>
+</a-camera>
+
+<a-entity id="leftHand"
+hand-controls="hand:left;handModelStyle:highPoly;handColor:#d4a17d"
+position="-.25 -.2 -.4"></a-entity>
+
+<a-entity id="rightHand"
+hand-controls="hand:right;handModelStyle:highPoly;handColor:#d4a17d"
+position=".25 -.2 -.4"></a-entity>
+</a-entity>
+
+<a-entity id="objects"></a-entity>
+
+</a-scene>
+
+<script>
+const scene=document.querySelector('a-scene');
+const rig=document.querySelector('#rig');
+const camera=document.querySelector('#camera');
+const left=document.querySelector('#leftHand');
+const right=document.querySelector('#rightHand');
+const forest=document.querySelector('#forest');
+const objects=document.querySelector('#objects');
+
+const mods={
+speed:false,jump:false,fly:false,gravity:false,climb:false,
+dash:false,moon:false,giant:false,tiny:false,rainbow:false,
+trail:false,invisible:false,night:false,fog:false,bounce:false,
+slow:false,teleport:false
+};
+
+let velocity=new THREE.Vector3();
+let previousLeft=new THREE.Vector3();
+let previousRight=new THREE.Vector3();
+let handReady=false;
+let lastTime=0;
+let rainbowTime=0;
+let teleportMode=false;
+let grabbed=null;
+let grabOffset=new THREE.Vector3();
+let lastJump=false;
+
+function makeTree(x,z,s=1){
+let tree=document.createElement('a-entity');
+tree.setAttribute('position',`${x} 0 ${z}`);
+let trunk=document.createElement('a-cylinder');
+trunk.setAttribute('position','0 2 0');
+trunk.setAttribute('radius',.38*s);
+trunk.setAttribute('height',4*s);
+trunk.setAttribute('color','#68442a');
+tree.appendChild(trunk);
+
+for(let i=0;i<3;i++){
+let leaves=document.createElement('a-cone');
+leaves.setAttribute('position',`0 ${3.5*s+i*1.15*s} 0`);
+leaves.setAttribute('radius-bottom',`${1.7*s-i*.35*s}`);
+leaves.setAttribute('radius-top','.05');
+leaves.setAttribute('height',`${2.5*s}`);
+leaves.setAttribute('color',i%2?'#236b35':'#327e3c');
+tree.appendChild(leaves);
+}
+forest.appendChild(tree);
+}
+for(let x=-35;x<=35;x+=7){
+for(let z=-35;z<=35;z+=7){
+if(Math.abs(x)+Math.abs(z)>12)
+makeTree(x+(Math.random()-.5)*2,z+(Math.random()-.5)*2,.8+Math.random()*.6);
+}
+}
+
+function toggle(name){
+mods[name]=!mods[name];
+updateMenu();
+applyMods();
+}
+
+function updateMenu(){
+document.querySelectorAll('[data-mod]').forEach(b=>{
+let n=b.dataset.mod;
+b.classList.toggle('active',mods[n]);
+b.textContent=n.toUpperCase()+': '+(mods[n]?'ON':'OFF');
+});
+}
+
+function applyMods(){
+if(mods.night){
+scene.setAttribute('background','color','#10172e');
+document.querySelector('#sky').setAttribute('color','#10172e');
+}else{
+scene.setAttribute('background','color','#87c9e9');
+document.querySelector('#sky').setAttribute('color','#87c9e9');
+}
+scene.setAttribute('fog',mods.fog?'type:linear;near:3;far:20':'type:none');
+rig.object3D.scale.setScalar(mods.giant?2:mods.tiny?.5:1);
+}
+
+document.querySelectorAll('[data-mod]').forEach(b=>{
+b.onclick=()=>toggle(b.dataset.mod);
+});
+
+document.querySelector('#hide').onclick=()=>{
+let m=document.querySelector('#menu');
+m.style.display=m.style.display==='none'?'block':'none';
+};
+
+document.querySelector('#enter').onclick=()=>scene.enterVR();
+
+document.querySelector('[data-mod="reset"]').onclick=()=>{
+Object.keys(mods).forEach(k=>mods[k]=false);
+velocity.set(0,0,0);
+updateMenu();applyMods();
+};
+
+document.querySelector('[data-mod="hammer"]').onclick=()=>{
+spawnObject('hammer');
+};
+document.querySelector('[data-mod="ball"]').onclick=()=>{
+spawnObject('ball');
+};
+
+function spawnObject(type){
+let el=document.createElement(type==='ball'?'a-sphere':'a-box');
+let p=new THREE.Vector3();
+camera.object3D.getWorldPosition(p);
+let d=new THREE.Vector3(0,0,-1);
+camera.object3D.getWorldDirection(d);
+p.add(d.multiplyScalar(1.5));
+el.setAttribute('position',p);
+el.setAttribute('color',type==='ball'?'#ffad24':'#777777');
+if(type==='ball')el.setAttribute('radius','.3');
+else{
+el.setAttribute('width','.15');
+el.setAttribute('height','.15');
+el.setAttribute('depth','1');
+}
+el.setAttribute('class','grabbable');
+objects.appendChild(el);
+}
+
+function getHandWorld(hand){
+let p=new THREE.Vector3();
+hand.object3D.getWorldPosition(p);
+return p;
+}
+
+function isPressed(hand){
+let gp=hand.components['tracked-controls']?.controller;
+return gp?.buttons?.[0]?.pressed ||
+gp?.buttons?.[1]?.pressed ||
+false;
+}
+
+function movement(dt){
+if(!scene.is('vr-mode'))return;
+let l=getHandWorld(left),r=getHandWorld(right);
+if(!handReady){
+previousLeft.copy(l);previousRight.copy(r);
+handReady=true;return;
+}
+
+let dl=previousLeft.clone().sub(l);
+let dr=previousRight.clone().sub(r);
+let push=dl.add(dr).multiplyScalar(.5);
+let strength=mods.speed?2.5:1;
+if(mods.climb)strength*=1.5;
+
+if(isPressed(left)||isPressed(right)){
+velocity.add(push.multiplyScalar(strength*4));
+}
+previousLeft.copy(l);
+previousRight.copy(r);
+
+let gravity=mods.gravity||mods.moon?2.2:9.8;
+if(mods.fly){
+if(isPressed(left)||isPressed(right))velocity.y+=dt*7;
+}else velocity.y-=gravity*dt;
+
+if(mods.bounce && rig.object3D.position.y<1.7 && velocity.y<0)
+velocity.y=5;
+
+velocity.multiplyScalar(Math.pow(.985,dt*60));
+let max=mods.speed?16:8;
+velocity.clampLength(0,max);
+
+let p=rig.object3D.position;
+p.addScaledVector(velocity,dt);
+if(p.y<1.6){
+p.y=1.6;
+if(velocity.y<0)velocity.y=0;
+}
+if(p.y>40){p.y=40;velocity.y=0;}
+}
+
+function desktopMovement(dt){
+if(scene.is('vr-mode'))return;
+let move=new THREE.Vector3();
+let rot=camera.object3D.rotation.y;
+if(keys.w)move.z-=1;
+if(keys.s)move.z+=1;
+if(keys.a)move.x-=1;
+if(keys.d)move.x+=1;
+move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),rot);
+let speed=mods.speed?12:5;
+rig.object3D.position.addScaledVector(move,speed*dt);
+if(keys[' '])velocity.y=mods.jump?10:5;
+velocity.y-= (mods.gravity?2:9.8)*dt;
+rig.object3D.position.y+=velocity.y*dt;
+if(rig.object3D.position.y<1.6){
+rig.object3D.position.y=1.6;velocity.y=0;
+}
+}
+let keys={};
+document.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+function animate(t){
+let dt=Math.min((t-lastTime)/1000,.04)||.016;
+lastTime=t;
+movement(dt);
+desktopMovement(dt);
+
+if(mods.rainbow){
+rainbowTime+=dt;
+let c=new THREE.Color().setHSL((rainbowTime*.3)%1,.9,.6);
+left.setAttribute('hand-controls','handColor',`#${c.getHexString()}`);
+right.setAttribute('hand-controls','handColor',`#${c.getHexString()}`);
+}
+if(mods.invisible){
+left.object3D.visible=false;
+right.object3D.visible=false;
+}else{
+left.object3D.visible=true;
+right.object3D.visible=true;
+}
+requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
