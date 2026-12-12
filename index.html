@@ -4,40 +4,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PRIMAL VR V2</title>
+<title>PRIMAL VR V4</title>
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 <style>
-body{margin:0;background:#111;color:white;font-family:Arial}
-#help{position:fixed;top:10px;left:10px;z-index:5;
-background:#111b;padding:10px;border-radius:8px;font-size:13px}
-#enter{position:fixed;bottom:15px;right:15px;z-index:10;
-padding:14px;background:#15945a;color:white;border:0;border-radius:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#111;overflow:hidden}
+#help{
+position:fixed;top:10px;left:10px;z-index:5;
+background:#101827dd;color:white;padding:12px;
+border-radius:10px;font-size:13px;line-height:1.6
+}
+#enter{
+position:fixed;bottom:15px;right:15px;z-index:10;
+padding:14px 20px;background:#168c55;color:white;
+border:0;border-radius:10px;font-weight:bold
+}
 </style>
 </head>
 <body>
 
 <div id="help">
-<b>PRIMAL VR V2</b><br>
-VR: X opens/closes menu<br>
-Point + trigger to select<br>
-Grip and push hands to move<br>
-Desktop: WASD + Space
+<b>PRIMAL VR V4</b><br>
+Left X: Mod menu<br>
+Grip + push: Gorilla movement<br>
+Left joystick: Move<br>
+Right joystick: Turn<br>
+Right A: Jump<br>
+Right trigger: Select menu
 </div>
 <button id="enter">ENTER VR</button>
 
 <a-scene
-renderer="antialias:true;colorManagement:true"
 background="color:#87c9e9"
+renderer="antialias:true;colorManagement:true"
 vr-mode-ui="enabled:true">
 
 <a-sky id="sky" color="#87c9e9"></a-sky>
 
-<a-plane rotation="-90 0 0"
-width="200" height="200"
-color="#477b39"
-material="roughness:1"></a-plane>
+<!-- MULTICOLOR GROUND -->
+<a-entity id="ground"></a-entity>
 
-<a-entity light="type:ambient;intensity:0.8"></a-entity>
+<a-entity light="type:ambient;intensity:.8"></a-entity>
 <a-entity light="type:directional;intensity:1.1"
 position="-5 12 5"></a-entity>
 
@@ -47,12 +54,12 @@ position="-5 12 5"></a-entity>
 <!-- PLAYER -->
 <a-entity id="rig" position="0 0 0">
 
-<a-camera id="camera" position="0 1.6 0"
+<a-camera id="camera"
+position="0 1.6 0"
 look-controls="pointerLockEnabled:false"
 wasd-controls-enabled="false">
 </a-camera>
 
-<!-- HANDS -->
 <a-entity id="leftHand"
 hand-controls="hand:left;handModelStyle:highPoly;handColor:#d5a17d">
 </a-entity>
@@ -60,30 +67,28 @@ hand-controls="hand:left;handModelStyle:highPoly;handColor:#d5a17d">
 <a-entity id="rightHand"
 hand-controls="hand:right;handModelStyle:highPoly;handColor:#d5a17d"
 raycaster="objects:.menuButton;far:4;interval:30"
-line="color:#35ddff;opacity:0.8">
+line="color:#35ddff;opacity:.8">
 </a-entity>
 
-<!-- 3D MOD MENU ATTACHED TO CAMERA -->
+<!-- 3D MOD MENU -->
 <a-entity id="menu" visible="false"
-position="0 -0.05 -1.25">
+position="0 -.05 -1.2">
 
-<a-plane width="1.48" height="1.72"
-color="#101a2c" material="opacity:0.96"
-position="0 0 0"></a-plane>
+<a-plane width="1.55" height="1.85"
+color="#101a2c" material="opacity:.97"></a-plane>
 
 <a-text value="PRIMAL MOD MENU"
-position="-.65 .76 .015"
-color="#62e5ff" width="1.6"
-align="left"></a-text>
+position="-.68 .83 .02"
+color="#62e5ff" width="1.7"></a-text>
 
-<a-text value="Point and pull trigger to toggle"
-position="-.65 .65 .015"
-color="#ffffff" width="1.4"></a-text>
+<a-text value="Point + pull trigger"
+position="-.68 .70 .02"
+color="white" width="1.3"></a-text>
 
 <a-entity id="menuButtons"></a-entity>
 </a-entity>
-</a-entity>
 
+</a-entity>
 </a-scene>
 
 <script>
@@ -95,51 +100,63 @@ const right=document.querySelector('#rightHand');
 const menu=document.querySelector('#menu');
 const menuButtons=document.querySelector('#menuButtons');
 const forest=document.querySelector('#forest');
-const objects=document.querySelector('#objects');
+const ground=document.querySelector('#ground');
 
+// MOD SETTINGS
 const mods={
-speed:false,
-jump:false,
-fly:false,
-gravity:false,
-climb:false,
-dash:false,
-moon:false,
-giant:false,
-tiny:false,
-rainbow:false,
-trail:false,
-invisible:false,
-night:false,
-fog:false,
-bounce:false,
-slow:false,
-teleport:false
+speed:false,jump:false,fly:false,gravity:false,
+climb:false,dash:false,moon:false,giant:false,
+tiny:false,rainbow:false,night:false,fog:false,
+bounce:false,slow:false,teleport:false
 };
 
-const modNames={
-speed:"Speed Boost",
-jump:"Super Jump",
-fly:"Flight",
-gravity:"Low Gravity",
-climb:"Super Climb",
-dash:"Dash",
-moon:"Moon Jump",
-giant:"Giant Mode",
-tiny:"Tiny Mode",
-rainbow:"Rainbow Hands",
-trail:"Hand Trails",
-invisible:"Invisible Hands",
-night:"Night Mode",
-fog:"Fog Mode",
-bounce:"Bouncy World",
-slow:"Slow Motion",
-teleport:"Teleport"
+const names={
+speed:'Speed Boost',jump:'Super Jump',fly:'Flight',
+gravity:'Low Gravity',climb:'Super Climb',dash:'Dash',
+moon:'Moon Jump',giant:'Giant Mode',tiny:'Tiny Mode',
+rainbow:'Rainbow Hands',night:'Night Mode',
+fog:'Fog Mode',bounce:'Bouncy World',
+slow:'Slow Motion',teleport:'Teleport'
 };
 
+let velocity=new THREE.Vector3();
+let previousLeft=new THREE.Vector3();
+let previousRight=new THREE.Vector3();
+let handsReady=false;
+let menuOpen=false;
+let lastTime=0;
+let rainbowTime=0;
+let lastX=false;
+let lastJump=false;
+let lastTrigger=false;
+let lastDash=false;
+let lastTeleport=false;
+let lastTurn=0;
+let keys={};
+
+// MULTICOLORED CHECKERBOARD
+const groundColors=[
+'#32834b','#65a84b','#b2a45c',
+'#477e91','#376b3b','#8cbd65'
+];
+
+for(let x=-10;x<10;x++){
+for(let z=-10;z<10;z++){
+let tile=document.createElement('a-plane');
+tile.setAttribute('rotation','-90 0 0');
+tile.setAttribute('position',`${x*10} -.075 ${z*10}`);
+tile.setAttribute('width','9.95');
+tile.setAttribute('height','9.95');
+tile.setAttribute('color',
+groundColors[Math.abs(x*3+z*5)%groundColors.length]);
+ground.appendChild(tile);
+}
+}
+
+// FOREST
 const treePositions=[];
 
-function makeTree(x,z,s){
+function makeTree(x,z,s=1){
 treePositions.push({x,z,r:.55*s,h:4*s});
 
 let tree=document.createElement('a-entity');
@@ -153,82 +170,76 @@ trunk.setAttribute('color','#68452c');
 tree.appendChild(trunk);
 
 for(let i=0;i<3;i++){
-let leaves=document.createElement('a-cone');
-leaves.setAttribute('position',`0 ${(3.5+i*1.1)*s} 0`);
-leaves.setAttribute('radius-bottom',(1.7-i*.4)*s);
-leaves.setAttribute('radius-top','.05');
-leaves.setAttribute('height',2.5*s);
-leaves.setAttribute('color',i%2?'#236a35':'#358044');
-tree.appendChild(leaves);
+let leaf=document.createElement('a-cone');
+leaf.setAttribute('position',`0 ${(3.5+i*1.1)*s} 0`);
+leaf.setAttribute('radius-bottom',(1.7-i*.4)*s);
+leaf.setAttribute('radius-top','.05');
+leaf.setAttribute('height',2.5*s);
+leaf.setAttribute('color',
+i%2?'#236a35':'#358044');
+tree.appendChild(leaf);
 }
+
 forest.appendChild(tree);
 }
 
 for(let x=-35;x<=35;x+=7){
 for(let z=-35;z<=35;z+=7){
-if(Math.abs(x)+Math.abs(z)>12)
+if(Math.abs(x)+Math.abs(z)>12){
 makeTree(x+(Math.random()-.5)*2,
 z+(Math.random()-.5)*2,
 .8+Math.random()*.6);
 }
 }
+}
 
-// CREATE 3D MENU BUTTONS
-const modKeys=Object.keys(mods);
-
-modKeys.forEach((key,i)=>{
+// CREATE MOD MENU BUTTONS
+Object.keys(mods).forEach((key,i)=>{
 let col=i%2;
 let row=Math.floor(i/2);
 
 let b=document.createElement('a-entity');
 b.classList.add('menuButton');
+
 b.setAttribute('geometry',
-'primitive:plane;width:.67;height:.17');
+'primitive:plane;width:.70;height:.18');
 b.setAttribute('material',
 'color:#293b52;shader:flat');
+
 b.setAttribute('position',
-`${col*.72-.36} ${.48-row*.20} .025`);
+`${col*.73-.37} ${.52-row*.22} .03`);
 
 b.setAttribute('text',{
-value:modNames[key]+'\nOFF',
+value:names[key]+'\nOFF',
 align:'center',
-color:'#ffffff',
+color:'white',
 width:1.65,
 wrapCount:18
 });
 
 b.dataset.mod=key;
-b.dataset.active='false';
-
 b.addEventListener('click',()=>toggleMod(key,b));
-b.addEventListener('mouseenter',()=>{
-b.setAttribute('material','color','#456a91');
-});
-b.addEventListener('mouseleave',()=>{
-b.setAttribute('material','color',
-mods[key]?'#148c59':'#293b52');
-});
 
 menuButtons.appendChild(b);
 });
 
-function toggleMod(key,b){
-mods[key]=!mods[key];
-updateButton(key,b);
-applyMods();
-}
-
-function updateButton(key,b){
+function updateButton(b){
+let key=b.dataset.mod;
 b.setAttribute('text','value',
-modNames[key]+'\n'+(mods[key]?'ON':'OFF'));
+names[key]+'\n'+(mods[key]?'ON':'OFF'));
 b.setAttribute('material','color',
-mods[key]?'#148c59':'#293b52');
+mods[key]?'#168c55':'#293b52');
 }
 
 function updateMenu(){
-document.querySelectorAll('.menuButton').forEach(b=>{
-updateButton(b.dataset.mod,b);
-});
+document.querySelectorAll('.menuButton')
+.forEach(updateButton);
+}
+
+function toggleMod(key,b){
+mods[key]=!mods[key];
+updateButton(b);
+applyMods();
 }
 
 function applyMods(){
@@ -236,7 +247,7 @@ document.querySelector('#sky').setAttribute(
 'color',mods.night?'#10172d':'#87c9e9');
 
 scene.setAttribute('fog',mods.fog?
-'type:linear;near:3;far:22':'type:none');
+'type:linear;near:3;far:20':'type:none');
 
 rig.object3D.scale.setScalar(
 mods.giant?1.8:mods.tiny?.55:1);
@@ -245,232 +256,208 @@ mods.giant?1.8:mods.tiny?.55:1);
 function resetMods(){
 Object.keys(mods).forEach(k=>mods[k]=false);
 velocity.set(0,0,0);
-applyMods();
 updateMenu();
-}
-
-let menuOpen=false;
-let xWasPressed=false;
-let triggerWasPressed=false;
-let jumpWasPressed=false;
-let dashWasPressed=false;
-let teleportWasPressed=false;
-let pinchRight=false;
-
-function setMenu(open){
-menuOpen=open;
-menu.setAttribute('visible',open);
-}
-
-function toggleMenu(){
-setMenu(!menuOpen);
-}
-
-// PINCH SUPPORT
-right.addEventListener('pinchstarted',()=>{
-pinchRight=true;
-clickMenuButton();
-});
-right.addEventListener('pinchended',()=>{
-pinchRight=false;
-});
-
-function clickMenuButton(){
-if(!menuOpen)return;
-let intersections=right.components.raycaster?.intersections;
-if(!intersections||!intersections.length)return;
-
-let hit=intersections[0].object.el;
-let button=hit.closest?.('.menuButton');
-if(button)button.emit('click');
+applyMods();
 }
 
 // CONTROLLER INPUT
-function getInput(handedness){
+function buttons(hand){
 let session=scene.renderer?.xr?.getSession();
 if(!session)return null;
+
 for(let source of session.inputSources){
-if(source.handedness===handedness && source.gamepad)
-return source.gamepad.buttons;
+if(source.handedness===hand&&source.gamepad)
+return source.gamepad;
 }
 return null;
 }
 
-// PHYSICS
-let velocity=new THREE.Vector3();
-let prevL=new THREE.Vector3();
-let prevR=new THREE.Vector3();
-let handReady=false;
-let lastTime=0;
-let rainbowTime=0;
+function setMenu(v){
+menuOpen=v;
+menu.setAttribute('visible',v);
+}
 
-function worldPosition(hand){
+function selectMenu(){
+if(!menuOpen)return;
+let hits=right.components.raycaster?.intersections;
+if(!hits||!hits.length)return;
+let button=hits[0].object.el.closest('.menuButton');
+if(button)button.emit('click');
+}
+
+// HAND POSITION
+function handLocal(hand){
 let p=new THREE.Vector3();
 hand.object3D.getWorldPosition(p);
-return p;
+return p.sub(rig.object3D.position);
 }
 
-function supported(p){
-if(p.y<.42)return true;
+// GORILLA MOVEMENT
+function handMovement(){
+let l=handLocal(left);
+let r=handLocal(right);
 
-if(mods.climb){
-for(let t of treePositions){
-let dx=p.x-t.x;
-let dz=p.z-t.z;
-if(Math.sqrt(dx*dx+dz*dz)<t.r+.35 &&
-p.y<t.h+.5)return true;
-}
-}
-return false;
-}
-
-function moveFromHands(dt){
-let l=worldPosition(left);
-let r=worldPosition(right);
-
-if(!handReady){
-prevL.copy(l);
-prevR.copy(r);
-handReady=true;
+if(!handsReady){
+previousLeft.copy(l);
+previousRight.copy(r);
+handsReady=true;
 return;
 }
 
-let lb=getInput('left');
-let rb=getInput('right');
+let lb=buttons('left');
+let rb=buttons('right');
 
-// Grip or trigger plants the hand.
-let lHeld=!!(lb&&(lb[1]?.pressed||lb[0]?.pressed));
-let rHeld=!!(rb&&(rb[1]?.pressed||rb[0]?.pressed));
+let leftGrip=!!(lb&&lb.buttons[1]?.pressed);
+let rightGrip=!!(rb&&rb.buttons[1]?.pressed);
 
-let movement=new THREE.Vector3();
+let push=new THREE.Vector3();
 
-if(lHeld&&supported(l)){
-movement.add(prevL.clone().sub(l));
-}
-if(rHeld&&supported(r)){
-movement.add(prevR.clone().sub(r));
-}
+if(leftGrip)push.add(previousLeft.clone().sub(l));
+if(rightGrip)push.add(previousRight.clone().sub(r));
 
-let strength=mods.speed?2.3:1.35;
-movement.multiplyScalar(strength);
-
-let maxMove=mods.speed?1.2:.65;
-if(movement.length()>maxMove)
-movement.setLength(maxMove);
-
-rig.object3D.position.add(movement);
-velocity.add(movement.multiplyScalar(2.2));
-
-prevL.copy(l);
-prevR.copy(r);
+if(!mods.climb){
+if(l.y>1.15&&r.y>1.15)push.set(0,0,0);
 }
 
+push.multiplyScalar(mods.speed?2.5:1.5);
+
+if(push.length()>.75)push.setLength(.75);
+
+rig.object3D.position.add(push);
+
+previousLeft.copy(l);
+previousRight.copy(r);
+}
+
+// PHYSICS
 function physics(dt){
-if(!scene.is('vr-mode'))return;
+let lb=buttons('left');
+let rb=buttons('right');
 
-let lb=getInput('left');
-let rb=getInput('right');
+// LEFT X MENU
+let x=!!(lb&&lb.buttons[4]?.pressed);
+if(x&&!lastX)setMenu(!menuOpen);
+lastX=x;
 
-// X button on left controller toggles menu.
-let xPressed=!!(lb&&lb[4]?.pressed);
-if(xPressed&&!xWasPressed)toggleMenu();
-xWasPressed=xPressed;
-
-// A button on right controller jumps.
-let jumpPressed=!!(rb&&rb[4]?.pressed);
-if(jumpPressed&&!jumpWasPressed&&rig.object3D.position.y<.08){
-velocity.y=mods.jump||mods.moon?10:5.8;
+// RIGHT A JUMP
+let jump=!!(rb&&rb.buttons[4]?.pressed);
+if(jump&&!lastJump&&rig.object3D.position.y<=.015){
+velocity.y=mods.jump||mods.moon?11:6;
 }
-jumpWasPressed=jumpPressed;
+lastJump=jump;
 
-// Trigger selects a menu button.
-let trigger=!!(rb&&rb[0]?.pressed);
-if(trigger&&!triggerWasPressed)clickMenuButton();
-triggerWasPressed=trigger;
+// RIGHT TRIGGER MENU
+let trigger=!!(rb&&rb.buttons[0]?.pressed);
+if(trigger&&!lastTrigger)selectMenu();
+lastTrigger=trigger;
 
-// Dash using right thumbstick press.
-let dash=!!(rb&&rb[3]?.pressed);
-if(dash&&!dashWasPressed&&mods.dash){
-let dir=new THREE.Vector3();
-camera.object3D.getWorldDirection(dir);
-dir.y=0;
-velocity.add(dir.multiplyScalar(7));
+// LEFT JOYSTICK MOVEMENT
+if(lb&&lb.axes){
+let xAxis=lb.axes[2]??lb.axes[0]??0;
+let yAxis=lb.axes[3]??lb.axes[1]??0;
+
+let direction=new THREE.Vector3(xAxis,0,yAxis);
+
+if(direction.length()>.12){
+direction.applyAxisAngle(
+new THREE.Vector3(0,1,0),
+camera.object3D.rotation.y);
+
+rig.object3D.position.addScaledVector(
+direction,(mods.speed?11:5)*dt);
 }
-dashWasPressed=dash;
-
-// Teleport using right trigger when enabled.
-if(trigger&&!teleportWasPressed&&mods.teleport&&!menuOpen){
-let dir=new THREE.Vector3();
-camera.object3D.getWorldDirection(dir);
-dir.y=0;
-rig.object3D.position.add(dir.multiplyScalar(5));
 }
-teleportWasPressed=trigger;
 
-moveFromHands(dt);
+// RIGHT JOYSTICK TURNING
+if(rb&&rb.axes){
+let turn=rb.axes[2]??0;
 
+if(Math.abs(turn)>.7&&performance.now()-lastTurn>180){
+rig.object3D.rotation.y-=Math.sign(turn)*.35;
+lastTurn=performance.now();
+}
+}
+
+// HAND PUSHING
+if(!menuOpen)handMovement();
+
+// GRAVITY
 let gravity=9.8;
 if(mods.gravity)gravity=2.5;
 if(mods.moon)gravity=1.3;
-if(mods.fly&&rb&&rb[0]?.pressed){
+
+if(mods.fly&&rb&&rb.buttons[0]?.pressed){
 velocity.y=5;
 }else{
 velocity.y-=gravity*dt;
 }
 
+// BOUNCE
 if(mods.bounce&&rig.object3D.position.y<=.02&&velocity.y<0)
-velocity.y=7;
+velocity.y=8;
 
-if(mods.slow)velocity.multiplyScalar(.98);
+// FRICTION
+velocity.x*=Math.pow(.94,dt*60);
+velocity.z*=Math.pow(.94,dt*60);
+velocity.y*=Math.pow(.999,dt*60);
 
-velocity.multiplyScalar(Math.pow(.985,dt*60));
-velocity.clampLength(0,mods.speed?15:9);
+velocity.clampLength(0,mods.speed?16:10);
 
 rig.object3D.position.addScaledVector(velocity,dt);
 
+// GROUND COLLISION
 if(rig.object3D.position.y<0){
 rig.object3D.position.y=0;
 if(velocity.y<0)velocity.y=0;
 }
-if(rig.object3D.position.y>35){
-rig.object3D.position.y=35;
+
+if(rig.object3D.position.y>40){
+rig.object3D.position.y=40;
 velocity.y=0;
 }
+
+// DASH
+let dash=!!(rb&&rb.buttons[3]?.pressed);
+
+if(dash&&!lastDash&&mods.dash){
+let dir=new THREE.Vector3();
+camera.object3D.getWorldDirection(dir);
+dir.y=0;
+velocity.add(dir.multiplyScalar(8));
+}
+lastDash=dash;
+
+// TELEPORT
+if(trigger&&!lastTeleport&&mods.teleport&&!menuOpen){
+let dir=new THREE.Vector3();
+camera.object3D.getWorldDirection(dir);
+dir.y=0;
+rig.object3D.position.add(dir.multiplyScalar(5));
+}
+lastTeleport=trigger;
 }
 
 // DESKTOP CONTROLS
-let keys={};
-
-document.addEventListener('keydown',e=>{
-keys[e.key.toLowerCase()]=true;
-if(e.key.toLowerCase()==='x')toggleMenu();
-});
-
-document.addEventListener('keyup',e=>{
-keys[e.key.toLowerCase()]=false;
-});
-
-function desktopPhysics(dt){
+function desktop(dt){
 if(scene.is('vr-mode'))return;
 
-let direction=new THREE.Vector3();
-let yaw=camera.object3D.rotation.y;
+let dir=new THREE.Vector3();
 
-if(keys.w)direction.z-=1;
-if(keys.s)direction.z+=1;
-if(keys.a)direction.x-=1;
-if(keys.d)direction.x+=1;
+if(keys.w)dir.z-=1;
+if(keys.s)dir.z+=1;
+if(keys.a)dir.x-=1;
+if(keys.d)dir.x+=1;
 
-direction.normalize();
-direction.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+dir.normalize().applyAxisAngle(
+new THREE.Vector3(0,1,0),
+camera.object3D.rotation.y);
 
-rig.object3D.position.addScaledVector(
-direction,(mods.speed?12:5)*dt);
+rig.object3D.position.addScaledVector(dir,5*dt);
 
-if(keys[' ']&&rig.object3D.position.y<=.02)
-velocity.y=mods.jump?10:5.5;
+if(keys[' ']&&rig.object3D.position.y<=.01)
+velocity.y=6;
 
-velocity.y-=(mods.gravity?2.5:9.8)*dt;
+velocity.y-=9.8*dt;
 rig.object3D.position.y+=velocity.y*dt;
 
 if(rig.object3D.position.y<0){
@@ -479,13 +466,21 @@ velocity.y=0;
 }
 }
 
-// HAND EFFECTS
+document.addEventListener('keydown',e=>{
+keys[e.key.toLowerCase()]=true;
+});
+
+document.addEventListener('keyup',e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
+// EFFECTS
 function effects(dt){
 if(mods.rainbow){
 rainbowTime+=dt;
-let c=new THREE.Color().setHSL(
-(rainbowTime*.35)%1,.9,.6);
-let hex='#'+c.getHexString();
+let color=new THREE.Color().setHSL(
+(rainbowTime*.3)%1,.9,.6);
+let hex='#'+color.getHexString();
 
 left.setAttribute('hand-controls','handColor',hex);
 right.setAttribute('hand-controls','handColor',hex);
@@ -495,21 +490,24 @@ left.object3D.visible=!mods.invisible;
 right.object3D.visible=!mods.invisible;
 }
 
+// MAIN LOOP
 function animate(t){
 let dt=Math.min((t-lastTime)/1000,.035)||.016;
 lastTime=t;
 
 physics(dt);
-desktopPhysics(dt);
+desktop(dt);
 effects(dt);
 
 requestAnimationFrame(animate);
 }
+
 requestAnimationFrame(animate);
 
 document.querySelector('#enter').onclick=()=>{
 scene.enterVR();
 };
+
 </script>
 </body>
 </html>
